@@ -244,6 +244,58 @@ with TdxClient.from_best_host() as c:
 | `get_market_stat()` | 全市场涨跌统计 |
 | `get_price_limits(...)` | 涨跌停价计算 |
 
+---
+
+## 缠论分析
+
+基于缠论理论的技术分析模块，接收 easy_tdx 的 K 线 DataFrame，输出笔、中枢、线段、买卖点、背驰等分析结果。详见 [[缠论分析]]。
+
+```python
+from easy_tdx.chanlun import ChanlunAnalyser, ChanlunConfig
+from easy_tdx import TdxClient, Market
+from easy_tdx.mac.enums import KlineCategory
+
+# 使用 easy_tdx 获取 K 线数据
+with TdxClient.from_best_host() as client:
+    df = client.get_security_bars(Market.SH, "600519", KlineCategory.DAY, 0, 800)
+
+# 缠论分析
+analyser = ChanlunAnalyser("SH600519", "DAILY")
+result = analyser.process_klines(df)
+
+# 获取结果
+print(f"笔数: {len(result.bis)}")
+print(f"中枢数: {len(result.zss)}")
+print(f"线段数: {len(result.xds)}")
+print(f"买卖点: {[m.msg for m in result.mmds]}")
+print(f"背驰: {[b.msg for b in result.bcs]}")
+
+# JSON 兼容字典输出
+print(result.to_dict())
+```
+
+### 多级别联立分析
+
+```python
+from easy_tdx.chanlun import ChanlunAnalyser
+from easy_tdx.chanlun.multi_level import MultiLevelAnalyser
+
+mla = MultiLevelAnalyser()
+mla.add_level("daily", ChanlunAnalyser("SZ000001", "DAILY"))
+mla.add_level("30min", ChanlunAnalyser("SZ000001", "30MIN"))
+
+mla.process("daily", df_daily)
+mla.process("30min", df_30min)
+
+# 查看日线最后一笔在 30 分钟级别中的走势
+daily_result = mla.get_result("daily")
+if daily_result and daily_result.bis:
+    info = mla.query_low_level_qs("daily", "30min", daily_result.bis[-1])
+    print(info)
+```
+
+---
+
 ## 返回值约定
 
 所有 `get_*` 方法返回 `pandas.DataFrame`。

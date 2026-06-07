@@ -124,6 +124,26 @@ easy-tdx indicator MACD -m SH -c 600519 --period 5MIN          # 分钟线指标
 
 详见 [[技术指标]]。
 
+## 缠论分析
+
+基于缠论理论的技术分析，计算管道：`K 线合并 → 分型识别 → 笔 → 中枢 → 线段 → 买卖点 → 背驰`。
+
+```bash
+easy-tdx chanlun SZ 000001 --table
+easy-tdx chanlun SH 600519 --adjust QFQ --table
+easy-tdx chanlun SZ 000001 --period 30MIN
+```
+
+参数：
+- `市场`：`SH`、`SZ`
+- `代码`：6 位股票代码
+- `--period`：`DAILY`（默认）、`5MIN`、`15MIN`、`30MIN`、`60MIN`、`WEEKLY`、`MONTHLY`
+- `--count`：K 线数量，默认 800
+- `--adjust`：复权方式，`NONE`（默认）、`QFQ`、`HFQ`
+- `--table`：表格输出（默认 JSON）
+
+详见 [[缠论分析]]。
+
 ## 财务
 
 ```bash
@@ -148,6 +168,8 @@ easy-tdx ex quote US_STOCK TSLA --table                    # 美股报价
 easy-tdx offline home                                # 检测通达信安装目录
 easy-tdx offline daily SH 600000 --count 10 --table  # A股日线
 easy-tdx offline min SZ 000001 --type lc5 --table    # 分钟线
+easy-tdx offline sync-daily SZ 000001                # 同步单只股票日线
+easy-tdx offline sync-all                            # 一键同步沪深全市场
 ```
 
 详见 [[离线数据读取]]。
