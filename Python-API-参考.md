@@ -296,6 +296,77 @@ if daily_result and daily_result.bis:
 
 ---
 
+
+## 回测引擎 API
+
+### Strategy 基类
+
+继承 `Strategy` 基类编写自定义策略：
+
+```python
+from easy_tdx.backtest import Strategy
+from easy_tdx import MyTT
+
+
+class MyStrategy(Strategy):
+    def init(self):
+        self.ma = self.I(MyTT.MA, self.data.close, 10)
+
+    def next(self):
+        if self.data.close[0] > self.ma[self._bar_index]:
+            self.buy(size=0)     # size=0 表示全仓
+        elif self.position["size"] > 0:
+            self.sell(size=0)    # size=0 表示清仓
+```
+
+### BacktestEngine
+
+```python
+from easy_tdx.backtest import BacktestEngine
+
+engine = BacktestEngine(df, cash=1000000, commission=0.0003)
+result = engine.run(MyStrategy)
+print(result.performance)  # 19 项绩效指标
+print(result.trades)       # 交易记录列表
+```
+
+### CombinationRunner — 多因子组合
+
+```python
+from easy_tdx.backtest import CombinationRunner
+
+runner = CombinationRunner(
+    strategy_classes=[MACDStrategy, RSIStrategy, BollingerStrategy],
+    df=df, cash=100000,
+)
+results = runner.screen(combo_sizes=(2, 3), mode="MAJORITY")
+for r in results[:5]:
+    print(f"{r.name}: 收益={r.result.performance['total_return']:.2%}")
+```
+
+信号合并模式：`AND`（全部同意）、`OR`（任一同意）、`MAJORITY`（过半同意，推荐）。
+
+详见 [[回测引擎]]。
+
+## 策略选股扫描 API
+
+```python
+from easy_tdx.screen import SignalScanner, SignalRanker
+
+# 扫描全市场信号
+scanner = SignalScanner(strategy_class=MyStrategy)
+result = scanner.scan(universe="all")
+print(f"扫描 {result.total_scanned} 只，发现 {result.total_signals} 个信号")
+
+# 回测排名
+ranker = SignalRanker()
+ranked = ranker.rank(result, sort_by="sharpe", top_n=20)
+for item in ranked:
+    print(f"{item.code}: 夏普={item.sharpe:.2f}, 收益={item.total_return:.2%}")
+```
+
+详见 [[策略选股扫描]]。
+
 ## 返回值约定
 
 所有 `get_*` 方法返回 `pandas.DataFrame`。

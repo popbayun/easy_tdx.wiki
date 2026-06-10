@@ -144,6 +144,67 @@ easy-tdx chanlun SZ 000001 --period 30MIN
 
 详见 [[缠论分析]]。
 
+
+## 回测引擎
+
+### backtest — 单策略回测
+
+```bash
+easy-tdx backtest SZ 300308 --strategy-file strategies/expma_cross.py --count 2000 --cash 1000000 --adjust QFQ --table
+```
+
+参数：
+
+- `--strategy-file`：策略 Python 文件路径
+- `--cash`：初始资金（默认 100000）
+- `--commission`：手续费率（默认 0.0003）
+- `--count`：K 线数量
+- `--adjust`：复权方式
+- `--period`：K 线周期
+- `--combo-strategies`：多因子策略文件（逗号分隔）
+- `--combo-mode`：信号合并模式（AND / MAJORITY / OR）
+- `--table`：表格输出
+
+输出绩效报告包含 19 项指标：总收益率、年化收益、最大回撤、夏普比率、索提诺、卡玛、胜率、盈亏比等。
+
+详见 [[回测引擎]]。
+
+### run-all — 全策略批量对比
+
+一行命令跑完 strategies/ 下所有策略并排名：
+
+```bash
+easy-tdx run-all SZ 300308 --count 2000 --cash 1000000 --adjust QFQ
+easy-tdx run-all SZ 300308 --combo 2 --combo-mode MAJORITY
+easy-tdx run-all SZ 300308 --count 2000 --cash 1000000 --adjust QFQ --show
+easy-tdx run-all SZ 300308 --strategies-dir my_strategies/
+```
+
+也可使用 `run_all_strategies.py` 脚本（功能相同）。详见 [[回测引擎]]。
+
+## 策略选股扫描
+
+用策略扫描全市场找出触发买入信号的股票，再做历史回测排名。纯离线数据。
+
+### screen scan — 信号扫描
+
+```bash
+easy-tdx screen scan --strategy strategies/rsi_reversal.py --output signals.json
+easy-tdx screen scan --strategy strategies/macd_cross.py --universe sz --output signals.json
+easy-tdx screen scan --strategy strategies/bollinger_breakout.py --universe my_stocks.txt --output signals.json
+```
+
+### screen rank — 回测排名
+
+```bash
+easy-tdx screen rank --from signals.json --sort sharpe --top 20 --table
+easy-tdx screen rank --from signals.json --sort max_drawdown --sort-reverse --table
+easy-tdx screen scan --strategy strategies/rsi_reversal.py | easy-tdx screen rank --from - --table
+easy-tdx screen rank --from signals.json --sort sharpe --top 10 --table --names
+```
+
+详见 [[策略选股扫描]]。
+
 ## 财务
 
 ```bash
