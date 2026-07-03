@@ -168,6 +168,8 @@ df = c.get_server_info()
 扩展市场（港股/美股/期货），端口 7727。
 
 ```python
+from datetime import date
+
 from easy_tdx import MacExClient, ExMarket, Period
 
 with MacExClient.from_best_host() as c:
@@ -175,19 +177,35 @@ with MacExClient.from_best_host() as c:
     df = c.goods_list(ExMarket.HK_MAIN_BOARD, start=0, count=50)
     df = c.goods_kline(ExMarket.US_STOCK, "AAPL", Period.DAILY, count=10)
     df = c.goods_quotes([(ExMarket.HK_MAIN_BOARD, "00700")])
+    df = c.goods_tick_chart(ExMarket.HK_MAIN_BOARD, "00700")
+    df = c.goods_transaction(ExMarket.HK_MAIN_BOARD, "00700", count=100)
+    df = c.goods_transaction_all(ExMarket.HK_MAIN_BOARD, "00700", date(2026, 7, 3))
 ```
 
-ExMarket 枚举：
+### 逐笔成交方法
+
+| 方法 | 用途 | 适用市场 |
+|------|------|---------|
+| `goods_transaction(market, code, query_date=None, start=0, count=2000)` | 按 `count` 取最近 N 笔（倒序，`start=0` 为最新） | 全部扩展市场 |
+| `goods_transaction_all(market, code, query_date=None)` | 自动翻页取当日全部逐笔（安全上限 9 万条） | 仅港股股票类市场，非港股抛 `ValueError` |
+
+> **排序**：通达信逐笔协议为**倒序**，`start=0` 指向最新（收盘方向）。港股单日成交常达数万笔，`count=2000` 默认只取最近 2000 笔会集中在尾盘；需全天数据用 `goods_transaction_all`，其返回为协议原生倒序，需正序展示自行 `df.iloc[::-1]`。详见 [[扩展市场]]。
+
+ExMarket 枚举（常用，完整列表见[源码](https://github.com/handsomejustin/easy_tdx/blob/main/src/easy_tdx/mac/enums.py)）：
 
 | 值 | 名称 | 说明 |
 |----|------|------|
+| 27 | `HK_INDEX` | 香港指数 |
 | 28 | `ZZ_FUTURES` | 郑州商品 |
 | 29 | `DL_FUTURES` | 大连商品 |
 | 30 | `SH_FUTURES` | 上海期货 |
 | 31 | `HK_MAIN_BOARD` | 香港主板 |
 | 47 | `CFFEX_FUTURES` | 中金所期货 |
 | 48 | `HK_GEM` | 香港创业板 |
+| 49 | `HK_FUND` | 香港基金 |
+| 71 | `HK_STOCK_GGT` | 港股通 |
 | 74 | `US_STOCK` | 美国股票 |
+| 98 | `HK_DARK_POOL` | 港股暗盘 |
 
 ---
 
