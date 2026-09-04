@@ -97,6 +97,7 @@ easy-tdx board-summary 881001 --table                    # 板块汇总
 easy-tdx board-summary 881001 --members --table          # 含成分股明细
 easy-tdx board-ranking --type HY --top 10 --table        # 行业排行
 easy-tdx board-ranking --type GN --sort-by amount        # 概念板块按成交额排行
+easy-tdx board-change-ranking --type GN --days 10 --table # 板块 N 日涨跌幅排行（可 --date 指定截止日）
 ```
 
 板块类型（`--type`）：`HY`（行业一级）、`HY2`（行业二级）、`GN`（概念）、`FG`（风格）、`DQ`（地区）
@@ -161,11 +162,42 @@ easy-tdx backtest SZ 300308 --strategy-file strategies/expma_cross.py --count 20
 - `--count`：K 线数量
 - `--adjust`：复权方式
 - `--period`：K 线周期
+- `--slippage`：滑点（元/股，推荐 0.01 贴近实盘）
 - `--combo-strategies`：多因子策略文件（逗号分隔）
 - `--combo-mode`：信号合并模式（AND / MAJORITY / OR）
+- `--wf` / `--wf-windows N`：Walk-Forward 样本外验证
+- `--evaluate`：一条龙评估（WF + 体检 + 评分 + 评级 + 基准对比）
 - `--table`：表格输出
 
-输出绩效报告包含 19 项指标：总收益率、年化收益、最大回撤、夏普比率、索提诺、卡玛、胜率、盈亏比等。
+输出绩效报告包含 **25 项指标**：总收益率、年化收益、最大回撤、夏普比率、索提诺、卡玛、胜率、盈亏比、SQN、Ulcer、VaR/CVaR 等。详见 [[回测引擎]]。
+
+### optimize / strategies — 参数寻优
+
+```bash
+easy-tdx strategies                                   # 列出内置策略注册表（54 个）
+easy-tdx optimize SZ 000001 --strategy ma_cross       # 单策略预设网格寻优
+easy-tdx optimize SZ 000001 --all --workers 4 --table # 一键寻优全部内置策略并排名
+```
+
+### formula — 通达信公式（计算 / 选股 / 回测）
+
+```bash
+easy-tdx formula compute SH 600519 --formula "金叉: CROSS(MA(C,5), MA(C,20));"
+easy-tdx formula screen --symbols SH:600519,SZ:000001 --formula "金叉: CROSS(MA(C,5), MA(C,20));"
+easy-tdx formula backtest SH 600519 --file my_formula.txt
+```
+
+命名布尔输出自动成为买卖信号；30+ 白名单函数向量化求值，无未来数据。
+
+### warehouse — 本地 K 线仓库（DuckDB，需 `easy-tdx[warehouse]`）
+
+```bash
+easy-tdx warehouse sync --symbols SH:600519,SZ:000001   # 首次全量，此后只补尾部
+easy-tdx warehouse query SH 600519 --count 30           # 默认忽略未收盘的临时 bar
+easy-tdx warehouse stats                                # 各标的行数 / 数据范围
+easy-tdx warehouse check                                # 缺口 / 除权跳变 / 新鲜度体检
+```
+
 
 详见 [[回测引擎]]。
 
@@ -203,14 +235,37 @@ easy-tdx screen scan --strategy strategies/rsi_reversal.py | easy-tdx screen ran
 easy-tdx screen rank --from signals.json --sort sharpe --top 10 --table --names
 ```
 
-详见 [[策略选股扫描]]。
+### screen strength — 强势股排名
 
-## 财务
+按 5/20/60 日涨幅加权合成强势分，纯离线数据：
 
 ```bash
-easy-tdx f10 SH 600519              # F10 公司信息
-easy-tdx fund-flow SH 600519        # 历史资金流向
+easy-tdx screen strength --preset steady --top 50 --table      # 稳健（默认，波动率惩罚）
+easy-tdx screen strength --preset breakout --top 20 --names --table  # 近期妖股爆发
+easy-tdx screen strength --preset balanced --top 30 --table    # 三周期均衡
 ```
+
+详见 [[策略选股扫描]]。
+
+## 财务 / 公告 / 持仓排名
+
+```bash
+easy-tdx f10 600519 --table                  # 财报三表（新浪：lrb 利润表 / fzb 资产负债表 / llb 现金流量表）
+easy-tdx finance-info SH 600519 --table      # 最新财务快照（通达信协议，30+ 项单期指标）
+easy-tdx company-info SH 600519              # F10 板块目录；加板块名读正文，如 "公司概况"
+easy-tdx announcement 688017 --table         # 巨潮公告检索（可 --download N 下载 PDF）
+easy-tdx ccpm IF --table                     # 中金所成交持仓排名（--date 指定日，--refresh 强制重抓）
+easy-tdx fund-flow SH 600519                 # 历史资金流向（CLI 暂未实现）
+```
+
+## Web 服务
+
+```bash
+easy-tdx serve                        # 启动行情终端 + 回测工作台（需 easy-tdx[web]）
+easy-tdx serve --port 8080 --no-open-browser
+```
+
+详见 [[WebUI-使用指南]]。
 
 ## 扩展市场
 

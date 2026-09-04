@@ -134,14 +134,18 @@ df = c.get_transactions(Market.SH, "600519", count=100, date=20250115)
 ### 板块系列方法
 
 ```python
-from easy_tdx import BoardType
+from easy_tdx import BoardSortColumn, BoardType
 
 df = c.get_board_list(BoardType.GN)
 df = c.get_board_list(BoardType.HY)
+# sort_column 决定 sort_value 列的语义（SPEED=涨速 / CHANGE_3D/5D/10D/20D/60D / YTD；
+# 默认 CHANGE_PCT 时该列恒 0，当日涨跌幅用 price/pre_close-1 自行计算）
+df = c.get_board_list(BoardType.HY, sort_column=BoardSortColumn.SPEED)
 df = c.get_board_members("881001")
 df = c.get_belong_board(Market.SZ, "000001")
 summary = c.get_board_summary("881001")
 df = c.get_board_ranking(BoardType.HY, top_n=10)
+df = c.get_board_change_ranking(BoardType.HY, days=20)   # 板块 N 日涨跌幅排行
 ```
 
 BoardType：`HY`（行业一级）、`HY2`（行业二级）、`GN`（概念）、`FG`（风格）、`DQ`（地区）、`ALL`（全部）
@@ -344,7 +348,7 @@ from easy_tdx.backtest import BacktestEngine
 
 engine = BacktestEngine(df, cash=1000000, commission=0.0003)
 result = engine.run(MyStrategy)
-print(result.performance)  # 19 项绩效指标
+print(result.performance)  # 25 项绩效指标（含 SQN/Ulcer/VaR/CVaR 等）
 print(result.trades)       # 交易记录列表
 ```
 
